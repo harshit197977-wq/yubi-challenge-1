@@ -1,0 +1,1 @@
+"""Golden reference vector tests."""

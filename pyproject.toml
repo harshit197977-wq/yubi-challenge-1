@@ -1,0 +1,27 @@
+[project]
+name = "yubi-bond"
+version = "0.1.0"
+description = "High-precision bond pricing, yield solver, curve, and demand elasticity engine"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy==2.0.2",
+    "numba==0.60.0",
+    "llvmlite==0.43.0",
+    "pydantic==2.9.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.3",
+    "hypothesis==6.115.3",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+    "perf: performance benchmarks and Numba JIT recompilation guards",
+    "assumption(name): tests documenting explicit specification assumptions",
+]
+addopts = "-ra"
