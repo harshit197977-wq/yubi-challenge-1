@@ -26,6 +26,7 @@ settings.register_profile(
     deadline=None,
     database=None,
 )
+settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "ci"))
 
 
 @pytest.fixture(autouse=True)

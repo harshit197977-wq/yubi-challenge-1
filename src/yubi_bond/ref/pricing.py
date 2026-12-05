@@ -11,10 +11,10 @@ from yubi_bond.config import EngineConfig
 
 if TYPE_CHECKING:
     from yubi_bond.cashflows import SettlementView
+    from yubi_bond.curves import DiscountCurve
 from yubi_bond.contracts.market import BondQuote
 from yubi_bond.contracts.results import PricingResult, SolverMeta
 from yubi_bond.contracts.termsheet import BondTermSheet
-from yubi_bond.curves import DiscountCurve
 from yubi_bond.enums import PricingPath, QuoteBasis, SolverStatus
 from yubi_bond.exceptions import DataContractError, PrecisionError, SolverError
 from yubi_bond.ref.decimal_ctx import pricing_context, to_grid
