@@ -89,9 +89,13 @@ def pack(
             if view.flows:
                 n_s = view.flows[0].notional_outstanding
                 scale = Decimal("100") / n_s
-                c_guess = view.flows[0].rate
-                one_plus = float(Decimal("1") + c_guess / Decimal(eff_freq))
-                guess_arr[i] = math.log(one_plus) if one_plus > 0.0 else 0.0
+                if quote.basis == QuoteBasis.YIELD:
+                    one_plus_y = Decimal("1") + quote.value / Decimal(eff_freq)
+                    guess_arr[i] = float(one_plus_y.ln()) if one_plus_y > 0 else math.nan
+                else:
+                    c_guess = view.flows[0].rate
+                    one_plus = float(Decimal("1") + c_guess / Decimal(eff_freq))
+                    guess_arr[i] = math.log(one_plus) if one_plus > 0.0 else 0.0
 
                 for cf, tau_i in zip(view.flows, view.tau):
                     if cf.total > 0:

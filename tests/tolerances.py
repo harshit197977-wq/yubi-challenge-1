@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from yubi_bond.ref.decimal_ctx import pricing_context
+
 PRICE_GRID = Decimal("1E-16")
 DECIMAL_ADDITIVITY_TOL = Decimal("1E-48")
-THIRTY_360_BOUND = Decimal(3) / Decimal(360)
+with pricing_context(50):
+    THIRTY_360_BOUND = Decimal(3) / Decimal(360)
 
 PARITY_TOL = Decimal("1E-9")
 PARITY_MAX_DIRTY = Decimal("1E5")

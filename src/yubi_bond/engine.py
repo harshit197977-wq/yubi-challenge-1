@@ -202,12 +202,11 @@ def price_fast(batch: PackedBatch, cfg: EngineConfig) -> FastArrays:
                 status[i] = STATUS_MATURED
                 x_arr[i] = math.nan
                 continue
-            ratio = qv[i] / freq[i]
-            if ratio <= -1.0:
+            xi = float(batch.guess_x[i])
+            if not math.isfinite(xi):
                 status[i] = STATUS_FAILED
                 x_arr[i] = math.nan
                 continue
-            xi = math.log1p(ratio)
             if abs(xi) > cfg.x_abs_max:
                 status[i] = STATUS_FAILED
                 x_arr[i] = math.nan
@@ -271,7 +270,7 @@ def price_fast(batch: PackedBatch, cfg: EngineConfig) -> FastArrays:
             clean[i] = math.nan
 
         if not math.isnan(x_arr[i]) and st != STATUS_FAILED:
-            ytm[i] = freq[i] * math.expm1(x_arr[i])
+            ytm[i] = qv[i] if is_yield[i] else freq[i] * math.expm1(x_arr[i])
 
     return FastArrays(
         dirty=dirty,
