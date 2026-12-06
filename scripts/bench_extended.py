@@ -516,7 +516,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     write_json_atomic(out_dir / "bench_extended.json", bench_payload)
 
     s6_md = _render_submission_s6(bench_payload, env_payload)
-    (out_dir / "submission_metrics.md").write_text(s6_md + "\n", encoding="utf-8", newline="\n")
+    s6_path = out_dir / "submission_metrics.md"
+    fd, tmp_md = tempfile.mkstemp(prefix=".tmp_", suffix=".md", dir=str(out_dir))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(s6_md + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+        if hasattr(os, "chmod"):
+            os.chmod(tmp_md, 0o644)
+        os.replace(tmp_md, s6_path)
+    except Exception:
+        if os.path.exists(tmp_md):
+            os.unlink(tmp_md)
+        raise
     print(s6_md)
 
     if not parity_chk.passed:

@@ -135,6 +135,8 @@ def write_json_atomic(path: Path, obj: object) -> None:
             fh.write(payload)
             fh.flush()
             os.fsync(fh.fileno())
+        if hasattr(os, "chmod"):
+            os.chmod(tmp_name, 0o644)
         os.replace(tmp_name, path)
     except Exception:
         if os.path.exists(tmp_name):

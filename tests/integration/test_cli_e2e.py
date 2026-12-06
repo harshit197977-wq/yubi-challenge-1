@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 
@@ -96,3 +97,32 @@ def test_write_json_atomic_crash_safety(tmp_path: Path, monkeypatch: pytest.Monk
     assert target.read_bytes() == before_bytes
     leftover_tmps = list(tmp_path.glob(".tmp_*.json"))
     assert leftover_tmps == []
+
+
+def test_write_json_atomic_sets_0644_permissions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """write_json_atomic applies 0o644 permissions before os.replace so bind-mounted host users can read."""
+    events: list[tuple[str, str, int | None]] = []
+    real_chmod = os.chmod
+    real_replace = os.replace
+
+    def _spy_chmod(p: str | os.PathLike[str], mode: int) -> None:
+        events.append(("chmod", str(p), mode))
+        real_chmod(p, mode)
+
+    def _spy_replace(src: str | os.PathLike[str], dst: str | os.PathLike[str]) -> None:
+        events.append(("replace", str(src), None))
+        real_replace(src, dst)
+
+    monkeypatch.setattr(os, "chmod", _spy_chmod)
+    monkeypatch.setattr(os, "replace", _spy_replace)
+
+    target = tmp_path / "report.json"
+    write_json_atomic(target, {"status": "PASS"})
+
+    assert len(events) == 2
+    assert events[0][0] == "chmod" and events[0][2] == 0o644
+    assert events[1][0] == "replace" and events[1][1] == events[0][1]
+    if os.name == "posix":
+        assert stat.S_IMODE(target.stat().st_mode) == 0o644
