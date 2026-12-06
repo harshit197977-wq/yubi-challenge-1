@@ -1,0 +1,46 @@
+name: Docker Verification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify-docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image (no cache)
+        run: docker build --no-cache -t yubi-bond .
+
+      - name: Verify baked Numba cache and container permissions
+        run: |
+          docker run --rm --network none yubi-bond sh -c \
+            'test -n "$(ls -A /opt/numba_cache)" && touch /app/artifacts/.ok && rm /app/artifacts/.ok && echo "CACHE_AND_PERMS_PASS"'
+
+      - name: Run full offline verification suite
+        run: |
+          mkdir -p artifacts && chmod 777 artifacts
+          START=$(date +%s)
+          docker run --rm --network none -v "$PWD/artifacts:/app/artifacts" yubi-bond
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "OFFLINE_DOCKER_ELAPSED_S=$ELAPSED"
+          test "$ELAPSED" -lt 180
+
+      - name: Print benchmark and environment artifacts
+        if: always()
+        run: |
+          ls -la artifacts || true
+          echo "=== SUBMISSION METRICS ==="
+          cat artifacts/submission_metrics.md || true
+          echo "=== ENVIRONMENT ==="
+          cat artifacts/environment.json || true
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-artifacts
+          path: artifacts/
