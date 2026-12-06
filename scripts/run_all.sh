@@ -3,6 +3,7 @@ set -euo pipefail
 START=$(date +%s)
 OUT=${OUT_DIR:-artifacts}
 mkdir -p "$OUT"
+rm -f "$OUT/report.json" "$OUT/environment.json" "$OUT/bench_extended.json" "$OUT/junit.xml"
 
 stage() {
     local t0

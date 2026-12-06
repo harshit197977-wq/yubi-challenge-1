@@ -101,7 +101,10 @@ def pack(
                     if cf.total > 0:
                         cf_100 = cf.total * scale
                         tau_list.append(float(tau_i))
-                        log_cf_list.append(float(cf_100.ln()))
+                        if cf_100 < Decimal("1E300"):
+                            log_cf_list.append(math.log(float(cf_100)))
+                        else:
+                            log_cf_list.append(float(cf_100.ln()))
                         t_c = max(0, (cf.pay_date_adj - value_date).days) / 365.0
                         t_curve_list.append(t_c)
             else:

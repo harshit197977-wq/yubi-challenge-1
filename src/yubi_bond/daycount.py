@@ -145,6 +145,23 @@ def year_fraction(
         frac = _act_act_isda_fraction(d1, d2)
         return Decimal(frac.numerator) / Decimal(frac.denominator)
     if convention == DayCount.ACT_ACT_ICMA:
+        if len(quasi) == 1:
+            q0, q1 = quasi[0]
+            if q1 <= q0:
+                raise DayCountError(
+                    "invalid quasi period with q1 <= q0",
+                    context={"q0": q0.isoformat(), "q1": q1.isoformat()},
+                )
+            if d1 == q0 and d2 == q1:
+                return Decimal("1") / Decimal(eff_freq)
+            ov_start = d1 if d1 > q0 else q0
+            ov_end = d2 if d2 < q1 else q1
+            if ov_end > ov_start:
+                return Decimal((ov_end - ov_start).days) / Decimal((q1 - q0).days * eff_freq)
+            raise DayCountError(
+                "quasi periods do not overlap [d1, d2]",
+                context={"d1": d1.isoformat(), "d2": d2.isoformat()},
+            )
         frac = _quasi_fraction(d1, d2, quasi)
         return Decimal(frac.numerator) / Decimal(frac.denominator * eff_freq)
     if convention in (DayCount.THIRTY_360_BOND, DayCount.THIRTY_E_360, DayCount.THIRTY_360_US):
@@ -190,6 +207,24 @@ def period_fraction(
     if convention in (DayCount.THIRTY_360_BOND, DayCount.THIRTY_E_360, DayCount.THIRTY_360_US):
         days = days_30_360(d1, d2, convention, eom=eom, maturity=maturity)
         return Decimal(days * eff_freq) / Decimal(360)
+
+    if len(quasi) == 1:
+        q0, q1 = quasi[0]
+        if q1 <= q0:
+            raise DayCountError(
+                "invalid quasi period with q1 <= q0",
+                context={"q0": q0.isoformat(), "q1": q1.isoformat()},
+            )
+        if d1 == q0 and d2 == q1:
+            return Decimal("1")
+        ov_start = d1 if d1 > q0 else q0
+        ov_end = d2 if d2 < q1 else q1
+        if ov_end > ov_start:
+            return Decimal((ov_end - ov_start).days) / Decimal((q1 - q0).days)
+        raise DayCountError(
+            "quasi periods do not overlap [d1, d2]",
+            context={"d1": d1.isoformat(), "d2": d2.isoformat()},
+        )
 
     frac = _quasi_fraction(d1, d2, quasi)
     return Decimal(frac.numerator) / Decimal(frac.denominator)
